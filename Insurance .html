@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radhika Digital Insurance - Motor Policy Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+    body { font-family: 'Noto Sans Devanagari', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-20">
+
+  <!-- Header -->
+  <header class="bg-blue-700 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold leading-tight">राधिका डिजिटल इन्शुरन्स सर्व्हिस</h1>
+        <p class="text-xs text-blue-100">Motor Policy Tracker & WhatsApp Reminder</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="loadPolicies()" title="रिफ्रेश करा" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-lg text-sm">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+        <button onclick="openModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i> नवी पॉलिसी
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-4 space-y-4">
+    <!-- Loading Indicator -->
+    <div id="loadingBar" class="hidden bg-blue-50 border border-blue-200 text-blue-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+      <i class="fa-solid fa-spinner fa-spin"></i> Google Sheet मधून डेटा अपडेट होत आहे...
+    </div>
+
+    <!-- Dashboard Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div onclick="setFilter('all')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-slate-500">
+        <p class="text-xs text-slate-500">एकूण पॉलिसी</p>
+        <p id="statTotal" class="text-2xl font-bold">0</p>
+      </div>
+      <div onclick="setFilter('expired')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-red-500">
+        <p class="text-xs text-red-500 font-semibold">एक्सपायर्ड / आज</p>
+        <p id="statExpired" class="text-2xl font-bold text-red-600">0</p>
+      </div>
+      <div onclick="setFilter('7days')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-orange-500">
+        <p class="text-xs text-orange-500 font-semibold">पुढील ७ दिवसांत</p>
+        <p id="stat7" class="text-2xl font-bold text-orange-600">0</p>
+      </div>
+      <div onclick="setFilter('30days')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-blue-500">
+        <p class="text-xs text-blue-500 font-semibold">पुढील ३० दिवसांत</p>
+        <p id="stat30" class="text-2xl font-bold text-blue-600">0</p>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="bg-white p-3 rounded-xl shadow-sm flex flex-col sm:flex-row gap-2">
+      <div class="relative flex-1">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+        <input id="searchInput" oninput="renderApp()" type="text" placeholder="गाडीचा नंबर, ग्राहकाचे नाव किंवा मोबाईल शोधा..."
+          class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <select id="filterSelect" onchange="renderApp()" class="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="all">सर्व पॉलिसी</option>
+        <option value="expired">एक्सपायर्ड / आज संपणाऱ्या</option>
+        <option value="7days">पुढील ७ दिवसांत</option>
+        <option value="30days">पुढील ३० दिवसांत</option>
+      </select>
+    </div>
+
+    <!-- Policies List -->
+    <div id="policyList" class="grid gap-3 sm:grid-cols-2"></div>
+  </main>
+
+  <!-- Add Policy Modal -->
+  <div id="policyModal" class="hidden fixed inset-0 bg-black/50 z-30 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
+      <div class="bg-blue-700 text-white px-4 py-3 flex justify-between items-center">
+        <h2 class="font-bold">नवीन मोटर पॉलिसी जोडा</h2>
+        <button onclick="closeModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="policyForm" onsubmit="addPolicy(event)" class="p-4 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ग्राहकाचे नाव *</label>
+          <input id="customerName" required type="text" placeholder="उदा. राहुल पाटील" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">मोबाईल नंबर *</label>
+            <input id="mobile" required type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">गाडीचा नंबर *</label>
+            <input id="vehicleNo" required type="text" placeholder="MH12AB1234" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">कंपनीचे नाव</label>
+            <input id="company" type="text" placeholder="उदा. Tata AIG / Digit" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">प्रीमियम रक्कम (₹)</label>
+            <input id="premium" type="number" placeholder="उदा. 2500" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">स्टार्ट डेट *</label>
+            <input id="startDate" required type="date" onchange="autoSetExpiry()" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">एक्सपायरी डेट *</label>
+            <input id="expiryDate" required type="date" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg text-sm font-semibold">रद्द करा</button>
+          <button type="submit" id="saveBtn" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white py-2 rounded-lg text-sm font-semibold">सेव्ह करा</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzBhg2Z-V3J77yX1PM6fCzYmC-xqWd2vb2JYooNGaBZb0AhHWE9YIgn_yPyg2JuN9YFsg/exec";
+    let policies = [];
+
+    function showLoading(show) {
+      document.getElementById("loadingBar").classList.toggle("hidden", !show);
+    }
+
+    function normalizeDate(val) {
+      if (!val) return "";
+      if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10);
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toISOString().split("T")[0];
+    }
+
+    function getDaysLeft(expiryStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const exp = new Date(normalizeDate(expiryStr));
+      exp.setHours(0, 0, 0, 0);
+      return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+    }
+
+    async function loadPolicies() {
+      showLoading(true);
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        policies = Array.isArray(data) ? data : [];
+        renderApp();
+      } catch (err) {
+        alert("डेटा लोड करताना त्रुटी आली. कृपया इंटरनेट आणि Google Sheet URL तपासा.");
+        console.error(err);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function openModal() {
+      document.getElementById("policyForm").reset();
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("startDate").value = today;
+      autoSetExpiry();
+      document.getElementById("policyModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("policyModal").classList.add("hidden");
+    }
+
+    function autoSetExpiry() {
+      const startVal = document.getElementById("startDate").value;
+      if (!startVal) return;
+      const d = new Date(startVal);
+      d.setFullYear(d.getFullYear() + 1);
+      d.setDate(d.getDate() - 1);
+      document.getElementById("expiryDate").value = d.toISOString().split("T")[0];
+    }
+
+    async function addPolicy(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = true;
+      saveBtn.innerText = "सेव्ह होत आहे...";
+
+      const newPolicy = {
+        action: "add",
+        id: "POL" + Date.now(),
+        customerName: document.getElementById("customerName").value.trim(),
+        mobile: document.getElementById("mobile").value.trim(),
+        vehicleNo: document.getElementById("vehicleNo").value.trim().toUpperCase(),
+        company: document.getElementById("company").value.trim() || "-",
+        startDate: document.getElementById("startDate").value,
+        expiryDate: document.getElementById("expiryDate").value,
+        premium: document.getElementById("premium").value || "0"
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify(newPolicy)
+        });
+        closeModal();
+        await loadPolicies();
+      } catch (err) {
+        alert("पॉलिसी सेव्ह करताना त्रुटी आली.");
+        console.error(err);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "सेव्ह करा";
+      }
+    }
+
+    async function deletePolicy(id) {
+      if (!confirm("तुम्हाला ही पॉलिसी खरोखर डिलीट करायची आहे का?")) return;
+      showLoading(true);
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", id: String(id) })
+        });
+        await loadPolicies();
+      } catch (err) {
+        alert("डिलीट करताना त्रुटी आली.");
+        console.error(err);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function sendWhatsApp(p) {
+      const expFormatted = normalizeDate(p.expiryDate);
+      const mobile = String(p.mobile).replace(/\D/g, "");
+      const phone = mobile.length === 10 ? "91" + mobile : mobile;
+      const msg = `नमस्कार *${p.customerName}*,\n\nतुमच्या गाडीचा (*${p.vehicleNo}*) मोटर इन्शुरन्स *${expFormatted}* रोजी संपत आहे.\n\nदंड आणि जोखीम टाळण्यासाठी तुमची पॉलिसी वेळेत रिन्यू करून घ्या. बेस्ट कोटेशनसाठी आम्हाला लगेच संपर्क साधा.\n\nधन्यवाद,\n*राधिका डिजिटल इन्शुरन्स सर्व्हिस*`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function setFilter(val) {
+      document.getElementById("filterSelect").value = val;
+      renderApp();
+    }
+
+    function renderApp() {
+      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filter = document.getElementById("filterSelect").value;
+
+      let expiredCount = 0, days7Count = 0, days30Count = 0;
+
+      policies.forEach(p => {
+        const days = getDaysLeft(p.expiryDate);
+        if (days <= 0) expiredCount++;
+        if (days >= 0 && days <= 7) days7Count++;
+        if (days >= 0 && days <= 30) days30Count++;
+      });
+
+      document.getElementById("statTotal").innerText = policies.length;
+      document.getElementById("statExpired").innerText = expiredCount;
+      document.getElementById("stat7").innerText = days7Count;
+      document.getElementById("stat30").innerText = days30Count;
+
+      const filtered = policies
+        .filter(p => {
+          const text = `${p.customerName} ${p.mobile} ${p.vehicleNo} ${p.company}`.toLowerCase();
+          if (query && !text.includes(query)) return false;
+          const days = getDaysLeft(p.expiryDate);
+          if (filter === "expired") return days <= 0;
+          if (filter === "7days") return days >= 0 && days <= 7;
+          if (filter === "30days") return days >= 0 && days <= 30;
+          return true;
+        })
+        .sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
+
+      const container = document.getElementById("policyList");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl text-center text-slate-400">कोणतीही पॉलिसी सापडली नाही.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const days = getDaysLeft(p.expiryDate);
+        let badge = "";
+        if (days < 0) badge = `<span class="bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full font-semibold">${Math.abs(days)} दिवस एक्सपायर्ड</span>`;
+        else if (days === 0) badge = `<span class="bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full font-semibold">आज संपते</span>`;
+        else if (days <= 7) badge = `<span class="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
+        else if (days <= 30) badge = `<span class="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
+        else badge = `<span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
+
+        const safeJson = JSON.stringify(p).replace(/'/g, "&#39;");
+        return `
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <h3 class="font-bold text-base text-slate-800">${p.customerName || "-"}</h3>
+                  <p class="text-sm font-semibold text-blue-700 tracking-wide">${p.vehicleNo || "-"}</p>
+                </div>
+                ${badge}
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-y-1 text-xs text-slate-600">
+                <p><i class="fa-solid fa-phone mr-1 text-slate-400"></i> ${p.mobile || "-"}</p>
+                <p><i class="fa-solid fa-building mr-1 text-slate-400"></i> ${p.company || "-"}</p>
+                <p><i class="fa-regular fa-calendar mr-1 text-slate-400"></i> एक्सपायरी: <b>${normalizeDate(p.expiryDate)}</b></p>
+                <p><i class="fa-solid fa-indian-rupee-sign mr-1 text-slate-400"></i> ${p.premium || "0"}</p>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-slate-100">
+              <button onclick='sendWhatsApp(${safeJson})' class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Reminder
+              </button>
+              <a href="tel:${p.mobile}" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center">
+                <i class="fa-solid fa-phone"></i>
+              </a>
+              <button onclick="deletePolicy('${p.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    loadPolicies();
+  </script>
+</body>
+</html>

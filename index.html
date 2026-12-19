@@ -1,430 +1,559 @@
+
 <!DOCTYPE html>
 <html lang="mr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Radhika Digital Insurance - Motor Policy Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
-    body { font-family: 'Noto Sans Devanagari', sans-serif; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radhika Digital Insurance - Motor Policy Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+body{font-family:'Noto Sans Devanagari',sans-serif}
+</style>
 </head>
+
 <body class="bg-slate-100 text-slate-800 min-h-screen pb-20">
 
-  <!-- Header -->
-  <header class="bg-blue-700 text-white shadow-md sticky top-0 z-20">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-bold leading-tight">राधिका डिजिटल इन्शुरन्स सर्व्हिस</h1>
-        <p class="text-xs text-blue-100">Motor Policy Tracker & WhatsApp Reminder</p>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="loadPolicies()" title="रिफ्रेश करा" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-lg text-sm">
-          <i class="fa-solid fa-rotate"></i>
-        </button>
-        <button onclick="openAddModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5">
-          <i class="fa-solid fa-plus"></i> नवी पॉलिसी
-        </button>
-      </div>
-    </div>
-  </header>
+<header class="bg-blue-700 text-white shadow-md sticky top-0 z-20">
+<div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+<div>
+<h1 class="text-lg font-bold">राधिका डिजिटल इन्शुरन्स सर्व्हिस</h1>
+<p class="text-xs text-blue-100">Motor Policy Tracker & WhatsApp Reminder</p>
+</div>
+<div class="flex gap-2">
+<button onclick="loadPolicies()" class="bg-blue-600 px-3 py-2 rounded-lg">
+<i class="fa-solid fa-rotate"></i>
+</button>
+<button onclick="openAddModal()" class="bg-emerald-500 px-3 py-2 rounded-lg text-sm font-semibold">
+<i class="fa-solid fa-plus"></i> नवी पॉलिसी
+</button>
+</div>
+</div>
+</header>
 
-  <main class="max-w-4xl mx-auto px-4 py-4 space-y-4">
-    <!-- Loading Indicator -->
-    <div id="loadingBar" class="hidden bg-blue-50 border border-blue-200 text-blue-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
-      <i class="fa-solid fa-spinner fa-spin"></i> Google Sheet मधून डेटा अपडेट होत आहे...
-    </div>
+<main class="max-w-4xl mx-auto px-4 py-4 space-y-4">
 
-    <!-- Dashboard Stats -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div onclick="setFilter('all')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-slate-500">
-        <p class="text-xs text-slate-500">एकूण पॉलिसी</p>
-        <p id="statTotal" class="text-2xl font-bold">0</p>
-      </div>
-      <div onclick="setFilter('expired')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-red-500">
-        <p class="text-xs text-red-500 font-semibold">एक्सपायर्ड / आज</p>
-        <p id="statExpired" class="text-2xl font-bold text-red-600">0</p>
-      </div>
-      <div onclick="setFilter('7days')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-orange-500">
-        <p class="text-xs text-orange-500 font-semibold">पुढील ७ दिवसांत</p>
-        <p id="stat7" class="text-2xl font-bold text-orange-600">0</p>
-      </div>
-      <div onclick="setFilter('30days')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-blue-500">
-        <p class="text-xs text-blue-500 font-semibold">पुढील ३० दिवसांत</p>
-        <p id="stat30" class="text-2xl font-bold text-blue-600">0</p>
-      </div>
-    </div>
+<div id="loadingBar" class="hidden bg-blue-50 border border-blue-200 text-blue-700 px-4 py-2 rounded-lg text-sm">
+<i class="fa-solid fa-spinner fa-spin"></i> डेटा अपडेट होत आहे...
+</div>
 
-    <!-- Search Bar -->
-    <div class="bg-white p-3 rounded-xl shadow-sm flex flex-col sm:flex-row gap-2">
-      <div class="relative flex-1">
-        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
-        <input id="searchInput" oninput="renderApp()" type="text" placeholder="गाडीचा नंबर, ग्राहकाचे नाव किंवा मोबाईल शोधा..."
-          class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
-      <select id="filterSelect" onchange="renderApp()" class="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <option value="all">सर्व पॉलिसी</option>
-        <option value="expired">एक्सपायर्ड / आज संपणाऱ्या</option>
-        <option value="7days">पुढील ७ दिवसांत</option>
-        <option value="30days">पुढील ३० दिवसांत</option>
-      </select>
-    </div>
+<div id="errorBox" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm"></div>
 
-    <!-- Policies List -->
-    <div id="policyList" class="grid gap-3 sm:grid-cols-2"></div>
-  </main>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+<div onclick="setFilter('all')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-slate-500">
+<p class="text-xs text-slate-500">एकूण पॉलिसी</p>
+<p id="statTotal" class="text-2xl font-bold">0</p>
+</div>
+<div onclick="setFilter('expired')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-red-500">
+<p class="text-xs text-red-500">एक्सपायर्ड / आज</p>
+<p id="statExpired" class="text-2xl font-bold text-red-600">0</p>
+</div>
+<div onclick="setFilter('7days')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-orange-500">
+<p class="text-xs text-orange-500">पुढील ७ दिवस</p>
+<p id="stat7" class="text-2xl font-bold text-orange-600">0</p>
+</div>
+<div onclick="setFilter('30days')" class="cursor-pointer bg-white p-3 rounded-xl shadow-sm border-l-4 border-blue-500">
+<p class="text-xs text-blue-500">पुढील ३० दिवस</p>
+<p id="stat30" class="text-2xl font-bold text-blue-600">0</p>
+</div>
+</div>
 
-  <!-- Add / Edit / Renew Policy Modal -->
-  <div id="policyModal" class="hidden fixed inset-0 bg-black/50 z-30 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto">
-      <div class="bg-blue-700 text-white px-4 py-3 flex justify-between items-center sticky top-0">
-        <h2 id="modalTitle" class="font-bold">नवीन मोटर पॉलिसी जोडा</h2>
-        <button onclick="closeModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form id="policyForm" onsubmit="savePolicy(event)" class="p-4 space-y-3">
-        <input type="hidden" id="editId" />
-        <input type="hidden" id="formMode" value="add" />
-        <input type="hidden" id="existingPdfUrl" value="" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">ग्राहकाचे नाव *</label>
-          <input id="customerName" required type="text" placeholder="उदा. राहुल पाटील" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">मोबाईल नंबर *</label>
-            <input id="mobile" required type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX" class="w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">गाडीचा नंबर *</label>
-            <input id="vehicleNo" required type="text" placeholder="MH12AB1234" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">कंपनीचे नाव</label>
-            <input id="company" type="text" placeholder="उदा. Tata AIG / Digit" class="w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">प्रीमियम रक्कम (₹)</label>
-            <input id="premium" type="number" placeholder="उदा. 2500" class="w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">स्टार्ट डेट *</label>
-            <input id="startDate" required type="date" onchange="autoSetExpiry()" class="w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">एक्सपायरी डेट *</label>
-            <input id="expiryDate" required type="date" class="w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">पॉलिसी PDF कॉपी अपलोड करा (ऐच्छिक)</label>
-          <input id="pdfFile" type="file" accept="application/pdf" class="w-full border rounded-lg px-3 py-2 text-xs bg-slate-50" />
-          <p id="currentPdfText" class="hidden text-[11px] text-emerald-700 mt-1"></p>
-        </div>
-        <div class="pt-2 flex gap-2">
-          <button type="button" onclick="closeModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg text-sm font-semibold">रद्द करा</button>
-          <button type="submit" id="saveBtn" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white py-2 rounded-lg text-sm font-semibold">सेव्ह करा</button>
-        </div>
-      </form>
-    </div>
-  </div>
+<div class="bg-white p-3 rounded-xl shadow-sm flex flex-col sm:flex-row gap-2">
+<input id="searchInput" oninput="renderApp()" type="text"
+placeholder="गाडी नंबर, नाव किंवा मोबाईल शोधा..."
+class="flex-1 border rounded-lg px-3 py-2 text-sm">
+<select id="filterSelect" onchange="renderApp()" class="border rounded-lg px-3 py-2 text-sm bg-slate-50">
+<option value="all">सर्व पॉलिसी</option>
+<option value="expired">एक्सपायर्ड / आज</option>
+<option value="7days">पुढील ७ दिवस</option>
+<option value="30days">पुढील ३० दिवस</option>
+</select>
+</div>
 
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzBhg2Z-V3J77yX1PM6fCzYmC-xqWd2vb2JYooNGaBZb0AhHWE9YIgn_yPyg2JuN9YFsg/exec";
-    let policies = [];
+<div id="policyList" class="grid gap-3 sm:grid-cols-2"></div>
+</main>
 
-    function showLoading(show) {
-      document.getElementById("loadingBar").classList.toggle("hidden", !show);
-    }
+<!-- ADD / EDIT MODAL -->
+<div id="policyModal" class="hidden fixed inset-0 bg-black/50 z-30 flex items-center justify-center p-4">
+<div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto">
 
-    function normalizeDate(val) {
-      if (!val) return "";
-      if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10);
-      const d = new Date(val);
-      if (isNaN(d.getTime())) return String(val);
-      return d.toISOString().split("T")[0];
-    }
+<div class="bg-blue-700 text-white px-4 py-3 flex justify-between sticky top-0">
+<h2 id="modalTitle" class="font-bold">नवीन मोटर पॉलिसी</h2>
+<button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+</div>
 
-    function getDaysLeft(expiryStr) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const exp = new Date(normalizeDate(expiryStr));
-      exp.setHours(0, 0, 0, 0);
-      return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
-    }
+<form id="policyForm" class="p-4 space-y-3">
+<input type="hidden" id="editId">
+<input type="hidden" id="formMode" value="add">
+<input type="hidden" id="existingPdfUrl">
 
-    async function loadPolicies() {
-      showLoading(true);
-      try {
-        const res = await fetch(API_URL);
-        const data = await res.json();
-        policies = Array.isArray(data) ? data : [];
-        renderApp();
-      } catch (err) {
-        alert("डेटा लोड करताना त्रुटी आली. कृपया इंटरनेट आणि Google Sheet URL तपासा.");
-        console.error(err);
-      } finally {
-        showLoading(false);
-      }
-    }
+<div>
+<label class="text-xs font-semibold">ग्राहकाचे नाव *</label>
+<input id="customerName" required class="w-full border rounded-lg px-3 py-2 text-sm">
+</div>
 
-    function openAddModal() {
-      document.getElementById("policyForm").reset();
-      document.getElementById("modalTitle").innerText = "नवीन मोटर पॉलिसी जोडा";
-      document.getElementById("formMode").value = "add";
-      document.getElementById("editId").value = "";
-      document.getElementById("existingPdfUrl").value = "";
-      document.getElementById("currentPdfText").classList.add("hidden");
-      const today = new Date().toISOString().split("T")[0];
-      document.getElementById("startDate").value = today;
-      autoSetExpiry();
-      document.getElementById("policyModal").classList.remove("hidden");
-    }
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="text-xs font-semibold">मोबाईल नंबर *</label>
+<input id="mobile" required type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" class="w-full border rounded-lg px-3 py-2 text-sm">
+</div>
+<div>
+<label class="text-xs font-semibold">गाडी नंबर *</label>
+<input id="vehicleNo" required class="w-full border rounded-lg px-3 py-2 text-sm uppercase">
+</div>
+</div>
 
-    function openEditModal(p) {
-      document.getElementById("policyForm").reset();
-      document.getElementById("modalTitle").innerText = "पॉलिसी Edit करा";
-      document.getElementById("formMode").value = "edit";
-      document.getElementById("editId").value = p.id;
-      document.getElementById("customerName").value = p.customerName || "";
-      document.getElementById("mobile").value = p.mobile || "";
-      document.getElementById("vehicleNo").value = p.vehicleNo || "";
-      document.getElementById("company").value = p.company === "-" ? "" : (p.company || "");
-      document.getElementById("premium").value = p.premium || "";
-      document.getElementById("startDate").value = normalizeDate(p.startDate);
-      document.getElementById("expiryDate").value = normalizeDate(p.expiryDate);
-      document.getElementById("existingPdfUrl").value = p.pdfUrl || "";
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="text-xs font-semibold">कंपनीचे नाव</label>
+<input id="company" class="w-full border rounded-lg px-3 py-2 text-sm">
+</div>
+<div>
+<label class="text-xs font-semibold">प्रीमियम (₹)</label>
+<input id="premium" type="number" min="0" value="0" class="w-full border rounded-lg px-3 py-2 text-sm">
+</div>
+</div>
 
-      const pdfText = document.getElementById("currentPdfText");
-      if (p.pdfUrl) {
-        pdfText.innerHTML = `<i class="fa-solid fa-file-pdf"></i> आधीची PDF सेव्ह आहे (नवीन निवडल्यास ती बदलेल).`;
-        pdfText.classList.remove("hidden");
-      } else {
-        pdfText.classList.add("hidden");
-      }
-      document.getElementById("policyModal").classList.remove("hidden");
-    }
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="text-xs font-semibold">स्टार्ट डेट *</label>
+<input id="startDate" required type="date" onchange="autoSetExpiry()" class="w-full border rounded-lg px-3 py-2 text-sm">
+</div>
+<div>
+<label class="text-xs font-semibold">एक्सपायरी डेट *</label>
+<input id="expiryDate" required type="date" class="w-full border rounded-lg px-3 py-2 text-sm">
+</div>
+</div>
 
-    function openRenewModal(p) {
-      document.getElementById("policyForm").reset();
-      document.getElementById("modalTitle").innerText = "पॉलिसी Renew करा (नवीन वर्ष)";
-      document.getElementById("formMode").value = "add";
-      document.getElementById("editId").value = "";
-      document.getElementById("existingPdfUrl").value = "";
-      document.getElementById("customerName").value = p.customerName || "";
-      document.getElementById("mobile").value = p.mobile || "";
-      document.getElementById("vehicleNo").value = p.vehicleNo || "";
-      document.getElementById("company").value = p.company === "-" ? "" : (p.company || "");
-      document.getElementById("premium").value = p.premium || "";
+<div>
+<label class="text-xs font-semibold">पॉलिसी PDF (ऐच्छिक)</label>
+<input id="pdfFile" type="file" accept=".pdf,application/pdf" class="w-full border rounded-lg px-3 py-2 text-xs bg-slate-50">
+<p id="currentPdfText" class="hidden text-xs text-emerald-700 mt-1">आधीची PDF उपलब्ध आहे.</p>
+<p class="text-[10px] text-slate-500 mt-1">कमाल PDF आकार 5 MB.</p>
+</div>
 
-      const oldExp = new Date(normalizeDate(p.expiryDate));
-      oldExp.setDate(oldExp.getDate() + 1);
-      document.getElementById("startDate").value = oldExp.toISOString().split("T")[0];
-      autoSetExpiry();
-      document.getElementById("currentPdfText").classList.add("hidden");
-      document.getElementById("policyModal").classList.remove("hidden");
-    }
+<div class="flex gap-2 pt-2">
+<button type="button" onclick="closeModal()" class="flex-1 bg-slate-200 py-2 rounded-lg text-sm">रद्द करा</button>
+<button type="submit" id="saveBtn" class="flex-1 bg-blue-700 text-white py-2 rounded-lg text-sm font-semibold">सेव्ह करा</button>
+</div>
+</form>
+</div>
+</div>
 
-    function closeModal() {
-      document.getElementById("policyModal").classList.add("hidden");
-    }
+<script>
 
-    function autoSetExpiry() {
-      const startVal = document.getElementById("startDate").value;
-      if (!startVal) return;
-      const d = new Date(startVal);
-      d.setFullYear(d.getFullYear() + 1);
-      d.setDate(d.getDate() - 1);
-      document.getElementById("expiryDate").value = d.toISOString().split("T")[0];
-    }
+// =====================================
+// GOOGLE APPS SCRIPT API URL
+// =====================================
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
+const API_URL = "https://script.google.com/macros/s/AKfycbzBhg2Z-V3J77yX1PM6fCzYmC-xqWd2vb2JYooNGaBZb0AhHWE9YIgn_yPyg2JuN9YFsg/exec";
 
-    async function savePolicy(e) {
-      e.preventDefault();
-      const saveBtn = document.getElementById("saveBtn");
-      saveBtn.disabled = true;
-      saveBtn.innerText = "सेव्ह होत आहे...";
+let policies = [];
 
-      const mode = document.getElementById("formMode").value;
-      const vehicleNo = document.getElementById("vehicleNo").value.trim().toUpperCase();
-      const expiryDate = document.getElementById("expiryDate").value;
+const $ = id => document.getElementById(id);
 
-      const payload = {
-        action: mode,
-        id: mode === "edit" ? document.getElementById("editId").value : ("POL" + Date.now()),
-        customerName: document.getElementById("customerName").value.trim(),
-        mobile: document.getElementById("mobile").value.trim(),
-        vehicleNo,
-        company: document.getElementById("company").value.trim() || "-",
-        startDate: document.getElementById("startDate").value,
-        expiryDate,
-        premium: document.getElementById("premium").value || "0",
-        pdfUrl: document.getElementById("existingPdfUrl").value || ""
-      };
+function showLoading(show){
+$("loadingBar").classList.toggle("hidden",!show);
+}
 
-      const fileInput = document.getElementById("pdfFile");
-      if (fileInput.files.length > 0) {
-        const file = fileInput.files[0];
-        if (file.size > 5 * 1024 * 1024) {
-          alert("कृपया 5 MB पेक्षा लहान PDF फाइल अपलोड करा.");
-          saveBtn.disabled = false;
-          saveBtn.innerText = "सेव्ह करा";
-          return;
-        }
-        payload.pdfData = await fileToBase64(file);
-        payload.pdfName = `${vehicleNo}_${expiryDate}.pdf`;
-      }
+function showError(message){
+$("errorBox").textContent=message;
+$("errorBox").classList.remove("hidden");
+}
 
-      try {
-        await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-        closeModal();
-        await loadPolicies();
-      } catch (err) {
-        alert("पॉलिसी सेव्ह करताना त्रुटी आली.");
-        console.error(err);
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.innerText = "सेव्ह करा";
-      }
-    }
+function clearError(){
+$("errorBox").classList.add("hidden");
+}
 
-    async function deletePolicy(id) {
-      if (!confirm("तुम्हाला ही पॉलिसी खरोखर डिलीट करायची आहे का?")) return;
-      showLoading(true);
-      try {
-        await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "delete", id: String(id) })
-        });
-        await loadPolicies();
-      } catch (err) {
-        alert("डिलीट करताना त्रुटी आली.");
-        console.error(err);
-      } finally {
-        showLoading(false);
-      }
-    }
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[c]);
+}
 
-    function sendWhatsApp(p) {
-      const expFormatted = normalizeDate(p.expiryDate);
-      const mobile = String(p.mobile).replace(/\D/g, "");
-      const phone = mobile.length === 10 ? "91" + mobile : mobile;
-      const msg = `नमस्कार *${p.customerName}*,\n\nतुमच्या गाडीचा (*${p.vehicleNo}*) मोटर इन्शुरन्स *${expFormatted}* रोजी संपत आहे.\n\nदंड आणि जोखीम टाळण्यासाठी तुमची पॉलिसी वेळेत रिन्यू करून घ्या. बेस्ट कोटेशनसाठी आम्हाला लगेच संपर्क साधा.\n\nधन्यवाद,\n*राधिका डिजिटल इन्शुरन्स सर्व्हिस*`;
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
-    }
+function localDate(d=new Date()){
+const y=d.getFullYear();
+const m=String(d.getMonth()+1).padStart(2,"0");
+const day=String(d.getDate()).padStart(2,"0");
+return `${y}-${m}-${day}`;
+}
 
-    function setFilter(val) {
-      document.getElementById("filterSelect").value = val;
-      renderApp();
-    }
+function normalizeDate(value){
+if(!value)return "";
+const s=String(value).trim();
+if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+const d=new Date(value);
+return isNaN(d.getTime())?"":localDate(d);
+}
 
-    function renderApp() {
-      const query = document.getElementById("searchInput").value.toLowerCase().trim();
-      const filter = document.getElementById("filterSelect").value;
+function getDaysLeft(value){
+const date=normalizeDate(value);
+if(!date)return 999999;
+const [y,m,d]=date.split("-").map(Number);
+const exp=Date.UTC(y,m-1,d);
+const today=new Date();
+const now=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate());
+return Math.round((exp-now)/86400000);
+}
 
-      let expiredCount = 0, days7Count = 0, days30Count = 0;
+// =====================================
+// LOAD POLICIES
+// =====================================
 
-      policies.forEach(p => {
-        const days = getDaysLeft(p.expiryDate);
-        if (days <= 0) expiredCount++;
-        if (days >= 0 && days <= 7) days7Count++;
-        if (days >= 0 && days <= 30) days30Count++;
-      });
+async function loadPolicies(){
+showLoading(true);
+clearError();
 
-      document.getElementById("statTotal").innerText = policies.length;
-      document.getElementById("statExpired").innerText = expiredCount;
-      document.getElementById("stat7").innerText = days7Count;
-      document.getElementById("stat30").innerText = days30Count;
+try{
+const response=await fetch(API_URL);
+if(!response.ok)throw new Error("API प्रतिसाद मिळाला नाही.");
 
-      const filtered = policies
-        .filter(p => {
-          const text = `${p.customerName} ${p.mobile} ${p.vehicleNo} ${p.company}`.toLowerCase();
-          if (query && !text.includes(query)) return false;
-          const days = getDaysLeft(p.expiryDate);
-          if (filter === "expired") return days <= 0;
-          if (filter === "7days") return days >= 0 && days <= 7;
-          if (filter === "30days") return days >= 0 && days <= 30;
-          return true;
-        })
-        .sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
+const data=await response.json();
+if(!Array.isArray(data))throw new Error(data.message||"Sheet डेटा चुकीचा आहे.");
 
-      const container = document.getElementById("policyList");
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl text-center text-slate-400">कोणतीही पॉलिसी सापडली नाही.</div>`;
-        return;
-      }
+policies=data.map(p=>({
+...p,
+id:String(p.id||""),
+customerName:p.customerName||"",
+mobile:String(p.mobile||""),
+vehicleNo:p.vehicleNo||"",
+company:p.company||"",
+startDate:normalizeDate(p.startDate),
+expiryDate:normalizeDate(p.expiryDate),
+premium:p.premium||"0",
+pdfUrl:p.pdfUrl||""
+}));
 
-      container.innerHTML = filtered.map(p => {
-        const days = getDaysLeft(p.expiryDate);
-        let badge = "";
-        if (days < 0) badge = `<span class="bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full font-semibold">${Math.abs(days)} दिवस एक्सपायर्ड</span>`;
-        else if (days === 0) badge = `<span class="bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full font-semibold">आज संपते</span>`;
-        else if (days <= 7) badge = `<span class="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
-        else if (days <= 30) badge = `<span class="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
-        else badge = `<span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
+renderApp();
 
-        const safeJson = JSON.stringify(p).replace(/'/g, "&#39;");
-        const pdfBtn = p.pdfUrl
-          ? `<a href="${p.pdfUrl}" target="_blank" class="bg-purple-50 hover:bg-purple-100 text-purple-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center" title="PDF पहा"><i class="fa-solid fa-file-pdf"></i></a>`
-          : "";
+}catch(err){
+showError("डेटा लोड झाला नाही: "+err.message);
+console.error(err);
+}finally{
+showLoading(false);
+}
+}
 
-        return `
-          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex justify-between items-start gap-2">
-                <div>
-                  <h3 class="font-bold text-base text-slate-800">${p.customerName || "-"}</h3>
-                  <p class="text-sm font-semibold text-blue-700 tracking-wide">${p.vehicleNo || "-"}</p>
-                </div>
-                ${badge}
-              </div>
-              <div class="mt-2 grid grid-cols-2 gap-y-1 text-xs text-slate-600">
-                <p><i class="fa-solid fa-phone mr-1 text-slate-400"></i> ${p.mobile || "-"}</p>
-                <p><i class="fa-solid fa-building mr-1 text-slate-400"></i> ${p.company || "-"}</p>
-                <p><i class="fa-regular fa-calendar mr-1 text-slate-400"></i> एक्सपायरी: <b>${normalizeDate(p.expiryDate)}</b></p>
-                <p><i class="fa-solid fa-indian-rupee-sign mr-1 text-slate-400"></i> ${p.premium || "0"}</p>
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-              <button onclick='sendWhatsApp(${safeJson})' class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
-                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
-                         
-              <button onclick='openRenewModal(${safeJson})' class="bg-amber-50 hover:bg-amber-100 text-amber-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center" title="Renew करा">
-                <i class="fa-solid fa-rotate-right"></i>
-              </button>
-              <button onclick='openEditModal(${safeJson})' class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center" title="Edit करा">
-                <i class="fa-solid fa-pen"></i>
-              </button>
-              ${pdfBtn}
-              <a href="tel:${p.mobile}" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center" title="कॉल करा">
-                <i class="fa-solid fa-phone"></i>
-              </a>
-              <button onclick="deletePolicy('${p.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center" title="डिलीट करा">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
+// =====================================
+// API POST
+// =====================================
 
-    loadPolicies();
-  </script>
+async function apiPost(payload){
+const response=await fetch(API_URL,{
+method:"POST",
+headers:{"Content-Type":"text/plain;charset=utf-8"},
+body:JSON.stringify(payload),
+redirect:"follow"
+});
+
+if(!response.ok)throw new Error("HTTP Error "+response.status);
+
+const result=await response.json();
+if(result.status!=="success")throw new Error(result.message||"API Error");
+
+return result;
+}
+
+// =====================================
+// MODAL
+// =====================================
+
+function openAddModal(){
+$("policyForm").reset();
+$("formMode").value="add";
+$("editId").value="";
+$("existingPdfUrl").value="";
+$("modalTitle").textContent="नवीन मोटर पॉलिसी जोडा";
+$("currentPdfText").classList.add("hidden");
+$("startDate").value=localDate();
+autoSetExpiry();
+$("policyModal").classList.remove("hidden");
+}
+
+function openEditModal(id){
+const p=policies.find(x=>String(x.id)===String(id));
+if(!p)return;
+
+$("policyForm").reset();
+$("formMode").value="edit";
+$("editId").value=p.id;
+$("modalTitle").textContent="पॉलिसी Edit करा";
+$("customerName").value=p.customerName;
+$("mobile").value=p.mobile;
+$("vehicleNo").value=p.vehicleNo;
+$("company").value=p.company==="-"?"":p.company;
+$("premium").value=p.premium;
+$("startDate").value=p.startDate;
+$("expiryDate").value=p.expiryDate;
+$("existingPdfUrl").value=p.pdfUrl;
+$("currentPdfText").classList.toggle("hidden",!p.pdfUrl);
+$("policyModal").classList.remove("hidden");
+}
+
+function openRenewModal(id){
+const p=policies.find(x=>String(x.id)===String(id));
+if(!p)return;
+
+$("policyForm").reset();
+$("formMode").value="add";
+$("editId").value="";
+$("existingPdfUrl").value="";
+$("modalTitle").textContent="पॉलिसी Renew करा";
+
+$("customerName").value=p.customerName;
+$("mobile").value=p.mobile;
+$("vehicleNo").value=p.vehicleNo;
+$("company").value=p.company==="-"?"":p.company;
+$("premium").value=p.premium;
+
+const [y,m,d]=p.expiryDate.split("-").map(Number);
+const next=new Date(y,m-1,d);
+next.setDate(next.getDate()+1);
+
+$("startDate").value=localDate(next);
+autoSetExpiry();
+$("currentPdfText").classList.add("hidden");
+$("policyModal").classList.remove("hidden");
+}
+
+function closeModal(){
+$("policyModal").classList.add("hidden");
+}
+
+function autoSetExpiry(){
+const val=$("startDate").value;
+if(!val)return;
+const [y,m,d]=val.split("-").map(Number);
+const expiry=new Date(y+1,m-1,d);
+expiry.setDate(expiry.getDate()-1);
+$("expiryDate").value=localDate(expiry);
+}
+
+// =====================================
+// PDF BASE64
+// =====================================
+
+function fileToBase64(file){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onload=()=>resolve(reader.result.split(",")[1]);
+reader.onerror=()=>reject(new Error("PDF वाचता आली नाही."));
+reader.readAsDataURL(file);
+});
+}
+
+// =====================================
+// SAVE POLICY
+// =====================================
+
+async function savePolicy(e){
+e.preventDefault();
+clearError();
+
+const btn=$("saveBtn");
+btn.disabled=true;
+btn.textContent="सेव्ह होत आहे...";
+
+try{
+const mode=$("formMode").value;
+const vehicleNo=$("vehicleNo").value.trim().toUpperCase();
+
+const payload={
+action:mode,
+id:mode==="edit"?$("editId").value:"POL"+Date.now(),
+customerName:$("customerName").value.trim(),
+mobile:$("mobile").value.trim(),
+vehicleNo,
+company:$("company").value.trim()||"-",
+startDate:$("startDate").value,
+expiryDate:$("expiryDate").value,
+premium:$("premium").value||"0",
+pdfUrl:$("existingPdfUrl").value
+};
+
+if(!/^\d{10}$/.test(payload.mobile))
+throw new Error("10 अंकी मोबाईल नंबर टाका.");
+
+if(payload.expiryDate<payload.startDate)
+throw new Error("Expiry Date योग्य टाका.");
+
+const file=$("pdfFile").files[0];
+
+if(file){
+if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf"))
+throw new Error("फक्त PDF निवडा.");
+
+if(file.size>5*1024*1024)
+throw new Error("PDF 5 MB पेक्षा लहान असावी.");
+
+payload.pdfData=await fileToBase64(file);
+payload.pdfName=vehicleNo+"_"+payload.expiryDate+".pdf";
+}
+
+const result=await apiPost(payload);
+closeModal();
+alert(result.message||"पॉलिसी सेव्ह झाली.");
+await loadPolicies();
+
+}catch(err){
+alert("त्रुटी: "+err.message);
+console.error(err);
+}finally{
+btn.disabled=false;
+btn.textContent="सेव्ह करा";
+}
+}
+
+// =====================================
+// DELETE POLICY
+// =====================================
+
+async function deletePolicy(id){
+if(!confirm("ही पॉलिसी डिलीट करायची आहे का?"))return;
+
+showLoading(true);
+try{
+const result=await apiPost({action:"delete",id:String(id)});
+alert(result.message||"पॉलिसी डिलीट झाली.");
+await loadPolicies();
+}catch(err){
+alert("Delete Error: "+err.message);
+}finally{
+showLoading(false);
+}
+}
+
+// =====================================
+// WHATSAPP
+// =====================================
+
+function sendWhatsApp(id){
+const p=policies.find(x=>String(x.id)===String(id));
+if(!p)return;
+
+const phone=String(p.mobile).replace(/\D/g,"");
+const number=phone.length===10?"91"+phone:phone;
+
+const msg=`नमस्कार *${p.customerName}*,
+
+तुमच्या गाडीचा *${p.vehicleNo}* मोटर इन्शुरन्स *${p.expiryDate}* रोजी संपत आहे.
+
+पॉलिसी वेळेत Renew करून घ्या.
+
+धन्यवाद,
+*राधिका डिजिटल इन्शुरन्स सर्व्हिस*`;
+
+window.open("https://wa.me/"+number+"?text="+encodeURIComponent(msg),"_blank");
+}
+
+// =====================================
+// FILTER AND DASHBOARD
+// =====================================
+
+function setFilter(value){
+$("filterSelect").value=value;
+renderApp();
+}
+
+function renderApp(){
+const query=$("searchInput").value.toLowerCase().trim();
+const filter=$("filterSelect").value;
+
+let expired=0,days7=0,days30=0;
+
+policies.forEach(p=>{
+const days=getDaysLeft(p.expiryDate);
+if(days<=0)expired++;
+if(days>=0&&days<=7)days7++;
+if(days>=0&&days<=30)days30++;
+});
+
+$("statTotal").textContent=policies.length;
+$("statExpired").textContent=expired;
+$("stat7").textContent=days7;
+$("stat30").textContent=days30;
+
+const filtered=policies.filter(p=>{
+const search=`${p.customerName} ${p.mobile} ${p.vehicleNo} ${p.company}`.toLowerCase();
+if(query&&!search.includes(query))return false;
+
+const days=getDaysLeft(p.expiryDate);
+if(filter==="expired")return days<=0;
+if(filter==="7days")return days>=0&&days<=7;
+if(filter==="30days")return days>=0&&days<=30;
+return true;
+}).sort((a,b)=>getDaysLeft(a.expiryDate)-getDaysLeft(b.expiryDate));
+
+if(!filtered.length){
+$("policyList").innerHTML=`
+<div class="col-span-full bg-white p-8 rounded-xl text-center text-slate-400">
+<i class="fa-solid fa-folder-open text-3xl mb-2"></i>
+<p>कोणतीही पॉलिसी सापडली नाही.</p>
+</div>`;
+return;
+}
+
+$("policyList").innerHTML=filtered.map(p=>{
+const days=getDaysLeft(p.expiryDate);
+let badge="";
+
+if(days<0)badge=`<span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full">${Math.abs(days)} दिवस एक्सपायर्ड</span>`;
+else if(days===0)badge=`<span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full">आज संपते</span>`;
+else if(days<=7)badge=`<span class="bg-orange-100 text-orange-700 text-xs px-2 py-1 rounded-full">${days} दिवस बाकी</span>`;
+else if(days<=30)badge=`<span class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full">${days} दिवस बाकी</span>`;
+else badge=`<span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded-full">${days} दिवस बाकी</span>`;
+
+const pdf=p.pdfUrl?`<a href="${escapeHTML(p.pdfUrl)}" target="_blank" rel="noopener" class="bg-purple-50 text-purple-700 px-3 py-2 rounded-lg text-xs"><i class="fa-solid fa-file-pdf"></i></a>`:"";
+
+return `
+<div class="bg-white rounded-xl p-4 shadow-sm border flex flex-col justify-between gap-3">
+<div>
+<div class="flex justify-between items-start gap-2">
+<div>
+<h3 class="font-bold text-base">${escapeHTML(p.customerName)}</h3>
+<p class="text-sm font-semibold text-blue-700">${escapeHTML(p.vehicleNo)}</p>
+</div>
+${badge}
+</div>
+<div class="mt-3 grid grid-cols-2 gap-y-2 text-xs text-slate-600">
+<p><i class="fa-solid fa-phone mr-1"></i>${escapeHTML(p.mobile)}</p>
+<p><i class="fa-solid fa-building mr-1"></i>${escapeHTML(p.company)}</p>
+<p>Expiry: <b>${escapeHTML(p.expiryDate)}</b></p>
+<p>Premium: <b>₹${escapeHTML(p.premium)}</b></p>
+</div>
+</div>
+<div class="flex flex-wrap gap-1.5 pt-3 border-t">
+<button data-action="whatsapp" data-id="${escapeHTML(p.id)}" class="flex-1 bg-green-600 text-white py-2 px-2 rounded-lg text-xs"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+<button data-action="renew" data-id="${escapeHTML(p.id)}" class="bg-amber-50 text-amber-700 px-3 py-2 rounded-lg text-xs"><i class="fa-solid fa-rotate-right"></i></button>
+<button data-action="edit" data-id="${escapeHTML(p.id)}" class="bg-slate-100 px-3 py-2 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button>
+${pdf}
+<a href="tel:${escapeHTML(p.mobile)}" class="bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-xs"><i class="fa-solid fa-phone"></i></a>
+<button data-action="delete" data-id="${escapeHTML(p.id)}" class="bg-red-50 text-red-600 px-3 py-2 rounded-lg text-xs"><i class="fa-solid fa-trash"></i></button>
+</div>
+</div>`;
+}).join("");
+}
+
+// BUTTON EVENTS
+$("policyList").addEventListener("click",function(e){
+const btn=e.target.closest("[data-action]");
+if(!btn)return;
+
+const id=btn.dataset.id;
+const action=btn.dataset.action;
+
+if(action==="whatsapp")sendWhatsApp(id);
+if(action==="renew")openRenewModal(id);
+if(action==="edit")openEditModal(id);
+if(action==="delete")deletePolicy(id);
+});
+
+$("policyForm").addEventListener("submit",savePolicy);
+
+// START
+loadPolicies();
+
+</script>
 </body>
 </html>

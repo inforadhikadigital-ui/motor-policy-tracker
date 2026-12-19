@@ -24,7 +24,7 @@
         <button onclick="loadPolicies()" title="रिफ्रेश करा" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-lg text-sm">
           <i class="fa-solid fa-rotate"></i>
         </button>
-        <button onclick="openModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5">
+        <button onclick="openAddModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5">
           <i class="fa-solid fa-plus"></i> नवी पॉलिसी
         </button>
       </div>
@@ -76,14 +76,17 @@
     <div id="policyList" class="grid gap-3 sm:grid-cols-2"></div>
   </main>
 
-  <!-- Add Policy Modal -->
+  <!-- Add / Edit / Renew Policy Modal -->
   <div id="policyModal" class="hidden fixed inset-0 bg-black/50 z-30 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
-      <div class="bg-blue-700 text-white px-4 py-3 flex justify-between items-center">
-        <h2 class="font-bold">नवीन मोटर पॉलिसी जोडा</h2>
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="bg-blue-700 text-white px-4 py-3 flex justify-between items-center sticky top-0">
+        <h2 id="modalTitle" class="font-bold">नवीन मोटर पॉलिसी जोडा</h2>
         <button onclick="closeModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form id="policyForm" onsubmit="addPolicy(event)" class="p-4 space-y-3">
+      <form id="policyForm" onsubmit="savePolicy(event)" class="p-4 space-y-3">
+        <input type="hidden" id="editId" />
+        <input type="hidden" id="formMode" value="add" />
+        <input type="hidden" id="existingPdfUrl" value="" />
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">ग्राहकाचे नाव *</label>
           <input id="customerName" required type="text" placeholder="उदा. राहुल पाटील" class="w-full border rounded-lg px-3 py-2 text-sm" />
@@ -117,6 +120,11 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">एक्सपायरी डेट *</label>
             <input id="expiryDate" required type="date" class="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">पॉलिसी PDF कॉपी अपलोड करा (ऐच्छिक)</label>
+          <input id="pdfFile" type="file" accept="application/pdf" class="w-full border rounded-lg px-3 py-2 text-xs bg-slate-50" />
+          <p id="currentPdfText" class="hidden text-[11px] text-emerald-700 mt-1"></p>
         </div>
         <div class="pt-2 flex gap-2">
           <button type="button" onclick="closeModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg text-sm font-semibold">रद्द करा</button>
@@ -165,11 +173,60 @@
       }
     }
 
-    function openModal() {
+    function openAddModal() {
       document.getElementById("policyForm").reset();
+      document.getElementById("modalTitle").innerText = "नवीन मोटर पॉलिसी जोडा";
+      document.getElementById("formMode").value = "add";
+      document.getElementById("editId").value = "";
+      document.getElementById("existingPdfUrl").value = "";
+      document.getElementById("currentPdfText").classList.add("hidden");
       const today = new Date().toISOString().split("T")[0];
       document.getElementById("startDate").value = today;
       autoSetExpiry();
+      document.getElementById("policyModal").classList.remove("hidden");
+    }
+
+    function openEditModal(p) {
+      document.getElementById("policyForm").reset();
+      document.getElementById("modalTitle").innerText = "पॉलिसी Edit करा";
+      document.getElementById("formMode").value = "edit";
+      document.getElementById("editId").value = p.id;
+      document.getElementById("customerName").value = p.customerName || "";
+      document.getElementById("mobile").value = p.mobile || "";
+      document.getElementById("vehicleNo").value = p.vehicleNo || "";
+      document.getElementById("company").value = p.company === "-" ? "" : (p.company || "");
+      document.getElementById("premium").value = p.premium || "";
+      document.getElementById("startDate").value = normalizeDate(p.startDate);
+      document.getElementById("expiryDate").value = normalizeDate(p.expiryDate);
+      document.getElementById("existingPdfUrl").value = p.pdfUrl || "";
+
+      const pdfText = document.getElementById("currentPdfText");
+      if (p.pdfUrl) {
+        pdfText.innerHTML = `<i class="fa-solid fa-file-pdf"></i> आधीची PDF सेव्ह आहे (नवीन निवडल्यास ती बदलेल).`;
+        pdfText.classList.remove("hidden");
+      } else {
+        pdfText.classList.add("hidden");
+      }
+      document.getElementById("policyModal").classList.remove("hidden");
+    }
+
+    function openRenewModal(p) {
+      document.getElementById("policyForm").reset();
+      document.getElementById("modalTitle").innerText = "पॉलिसी Renew करा (नवीन वर्ष)";
+      document.getElementById("formMode").value = "add";
+      document.getElementById("editId").value = "";
+      document.getElementById("existingPdfUrl").value = "";
+      document.getElementById("customerName").value = p.customerName || "";
+      document.getElementById("mobile").value = p.mobile || "";
+      document.getElementById("vehicleNo").value = p.vehicleNo || "";
+      document.getElementById("company").value = p.company === "-" ? "" : (p.company || "");
+      document.getElementById("premium").value = p.premium || "";
+
+      const oldExp = new Date(normalizeDate(p.expiryDate));
+      oldExp.setDate(oldExp.getDate() + 1);
+      document.getElementById("startDate").value = oldExp.toISOString().split("T")[0];
+      autoSetExpiry();
+      document.getElementById("currentPdfText").classList.add("hidden");
       document.getElementById("policyModal").classList.remove("hidden");
     }
 
@@ -186,28 +243,55 @@
       document.getElementById("expiryDate").value = d.toISOString().split("T")[0];
     }
 
-    async function addPolicy(e) {
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function savePolicy(e) {
       e.preventDefault();
       const saveBtn = document.getElementById("saveBtn");
       saveBtn.disabled = true;
       saveBtn.innerText = "सेव्ह होत आहे...";
 
-      const newPolicy = {
-        action: "add",
-        id: "POL" + Date.now(),
+      const mode = document.getElementById("formMode").value;
+      const vehicleNo = document.getElementById("vehicleNo").value.trim().toUpperCase();
+      const expiryDate = document.getElementById("expiryDate").value;
+
+      const payload = {
+        action: mode,
+        id: mode === "edit" ? document.getElementById("editId").value : ("POL" + Date.now()),
         customerName: document.getElementById("customerName").value.trim(),
         mobile: document.getElementById("mobile").value.trim(),
-        vehicleNo: document.getElementById("vehicleNo").value.trim().toUpperCase(),
+        vehicleNo,
         company: document.getElementById("company").value.trim() || "-",
         startDate: document.getElementById("startDate").value,
-        expiryDate: document.getElementById("expiryDate").value,
-        premium: document.getElementById("premium").value || "0"
+        expiryDate,
+        premium: document.getElementById("premium").value || "0",
+        pdfUrl: document.getElementById("existingPdfUrl").value || ""
       };
+
+      const fileInput = document.getElementById("pdfFile");
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        if (file.size > 5 * 1024 * 1024) {
+          alert("कृपया 5 MB पेक्षा लहान PDF फाइल अपलोड करा.");
+          saveBtn.disabled = false;
+          saveBtn.innerText = "सेव्ह करा";
+          return;
+        }
+        payload.pdfData = await fileToBase64(file);
+        payload.pdfName = `${vehicleNo}_${expiryDate}.pdf`;
+      }
 
       try {
         await fetch(API_URL, {
           method: "POST",
-          body: JSON.stringify(newPolicy)
+          body: JSON.stringify(payload)
         });
         closeModal();
         await loadPolicies();
@@ -296,6 +380,10 @@
         else badge = `<span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-semibold">${days} दिवस बाकी</span>`;
 
         const safeJson = JSON.stringify(p).replace(/'/g, "&#39;");
+        const pdfBtn = p.pdfUrl
+          ? `<a href="${p.pdfUrl}" target="_blank" class="bg-purple-50 hover:bg-purple-100 text-purple-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center" title="PDF पहा"><i class="fa-solid fa-file-pdf"></i></a>`
+          : "";
+
         return `
           <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between gap-3">
             <div>
@@ -313,23 +401,7 @@
                 <p><i class="fa-solid fa-indian-rupee-sign mr-1 text-slate-400"></i> ${p.premium || "0"}</p>
               </div>
             </div>
-            <div class="flex gap-2 pt-2 border-t border-slate-100">
-              <button onclick='sendWhatsApp(${safeJson})' class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
-                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Reminder
-              </button>
-              <a href="tel:${p.mobile}" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center">
-                <i class="fa-solid fa-phone"></i>
-              </a>
-              <button onclick="deletePolicy('${p.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    loadPolicies();
-  </script>
-</body>
-</html>
+            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+              <button onclick='sendWhatsApp(${safeJson})' class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
+           
